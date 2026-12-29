@@ -1,0 +1,12 @@
+[
+  {"id":"seed-water","kind":"available","title":"Community water store","category":"Supplies","location":"North hall","detail":"Sealed containers for neighborhood use.","owner_id":"seed"},
+  {"id":"seed-power","kind":"available","title":"Backup power and charging","category":"Infrastructure","location":"Workshop","detail":"Generator time and phone charging.","owner_id":"seed"},
+  {"id":"seed-aid","kind":"available","title":"First-aid and trauma kit","category":"Care","location":"Clinic corner","detail":"Shared kit with a trained volunteer.","owner_id":"seed"},
+  {"id":"seed-room","kind":"available","title":"Spare room during evacuation","category":"Shelter","location":"Hill street","detail":"Two beds for a short stay.","owner_id":"seed"},
+  {"id":"seed-repair","kind":"available","title":"Repair skills for radios and pumps","category":"Skills","location":"Market yard","detail":"Weekend repair help.","owner_id":"seed"},
+  {"id":"seed-formula","kind":"needed","title":"Infant formula and diapers","category":"Care","location":"East block","detail":"Needed this week.","owner_id":"seed"},
+  {"id":"seed-ride","kind":"needed","title":"Transport for medicine pickup","category":"Transport","location":"Clinic road","detail":"Ride needed Thursday morning.","owner_id":"seed"},
+  {"id":"seed-translate","kind":"needed","title":"Translator for emergency notices","category":"Information","location":"Community board","detail":"Notices need a second language.","owner_id":"seed"},
+  {"id":"seed-map","kind":"available","title":"Safe meeting point map","category":"Information","location":"Town square","detail":"Printed map of muster points.","owner_id":"seed"},
+  {"id":"seed-checkin","kind":"needed","title":"Neighborhood check-in volunteers","category":"Support","location":"West lane","detail":"Daily check-in for elders.","owner_id":"seed"}
+]

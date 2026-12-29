@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CoNetRes offline</title>
+  <link rel="icon" href="favicon.ico">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <div class="page">
+    <div class="phone">
+      <header class="topbar">
+        <a class="icon-btn" href="#home" aria-label="Home"><span class="logo" aria-hidden="true"></span></a>
+        <nav class="tabs" aria-label="Main">
+          <a href="#home">CNRM</a><span>|</span>
+          <a href="#form">FORM</a><span>|</span>
+          <a href="#list">MAP</a>
+        </nav>
+        <button class="icon-btn menu-btn" id="menu-btn" type="button" aria-label="Open menu">☰</button>
+      </header>
+      <div class="status-row">
+        <span class="chip offline" id="net-chip">Offline</span>
+        <span class="chip muted" id="pending-count">0 pending</span>
+      </div>
+      <main id="screen"></main>
+    </div>
+  </div>
+  <aside class="drawer" id="drawer" hidden>
+    <div class="drawer-card">
+      <h2>Menu</h2>
+      <a href="#home">Home</a>
+      <a href="#form">Add offer or need</a>
+      <a href="#list">Resource list</a>
+      <a href="#profile">Anonymous profile</a>
+      <a href="#contacts">Contact requests</a>
+      <button type="button" id="close-menu">Close</button>
+    </div>
+  </aside>
+  <script src="assets/app.js"></script>
+</body>
+</html>

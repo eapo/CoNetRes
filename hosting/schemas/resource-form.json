@@ -1,0 +1,14 @@
+{
+  "form": {
+    "name": "Resource mapping",
+    "description": "Offer or request a community resource.",
+    "steps": [
+      {"key": "kind", "label": "Offer or need?", "type": "choice"},
+      {"key": "title", "label": "What is it?", "type": "text"},
+      {"key": "category", "label": "Category?", "type": "choice"},
+      {"key": "location", "label": "Where?", "type": "text"},
+      {"key": "detail", "label": "Details?", "type": "textarea"},
+      {"key": "terms", "label": "Terms", "type": "terms"}
+    ]
+  }
+}
