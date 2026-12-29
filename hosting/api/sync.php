@@ -51,6 +51,7 @@ foreach ($mutations as $mutation) {
             ':location' => $location,
             ':detail' => $detail,
             ':owner_id' => $ownerId,
+            ':origin_node' => node_id($db),
             ':created_at' => $existing['created_at'] ?? $stamp,
             ':updated_at' => $stamp,
         ]);
