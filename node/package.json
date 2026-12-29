@@ -1,0 +1,12 @@
+{
+  "name": "conetres-node",
+  "private": true,
+  "description": "Node.js CoNetRes host compatible with the PHP shared-hosting node",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

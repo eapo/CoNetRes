@@ -56,6 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ':location' => $draft['location'],
                 ':detail' => $draft['detail'],
                 ':owner_id' => $ownerId,
+                ':origin_node' => node_id($db),
                 ':created_at' => $stamp,
                 ':updated_at' => $stamp,
             ]);
@@ -104,6 +105,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
         redirect('p=contacts');
+    }
+
+    if ($action === 'peer-add') {
+        $base = peer_base_url((string) ($_POST['peer'] ?? ''));
+        if ($base) {
+            $peers = load_peers();
+            $peers[] = $base;
+            save_peers($peers);
+        }
+        redirect('p=peers');
+    }
+
+    if ($action === 'peer-sync') {
+        $report = [];
+        foreach (load_peers() as $peer) {
+            $pulled = fetch_peer_resources($peer);
+            if (!$pulled) {
+                $report[] = $peer . ' could not be read';
+                continue;
+            }
+            $in = merge_remote_resources($db, $pulled['resources']);
+            $pushed = push_peer_resources($peer, node_id($db), export_resources($db));
+            if ($pushed && isset($pushed['resources']) && is_array($pushed['resources'])) {
+                merge_remote_resources($db, $pushed['resources']);
+            }
+            $report[] = $peer . ' synced, received ' . $in['accepted'];
+        }
+        $_SESSION['peer_report'] = $report;
+        redirect('p=peers');
     }
 
     if ($action === 'profile') {
@@ -155,6 +185,7 @@ function layout_end(): void
     echo '<a href="index.php?p=list">Resource list</a>';
     echo '<a href="index.php?p=profile">Anonymous profile</a>';
     echo '<a href="index.php?p=contacts">Contact requests</a>';
+    echo '<a href="index.php?p=peers">Peer nodes</a>';
     echo '<button type="button" id="close-menu">Close</button>';
     echo '</div></aside>';
     echo '<script src="assets/app.js"></script></body></html>';
@@ -326,6 +357,31 @@ if ($page === 'home') {
         }
         echo '</div></div>';
     }
+} elseif ($page === 'peers') {
+    echo '<h2>Peer nodes</h2>';
+    echo '<p class="lead">Sync this map with another CoNetRes node. A PHP shared host and a Node host use the same protocol.</p>';
+    echo '<p class="meta">This node: ' . h(node_id($db)) . '</p>';
+    $report = $_SESSION['peer_report'] ?? [];
+    unset($_SESSION['peer_report']);
+    foreach ($report as $line) {
+        echo '<p class="notice">' . h($line) . '</p>';
+    }
+    $peers = load_peers();
+    if (!$peers) {
+        echo '<p class="empty">No peer nodes yet.</p>';
+    }
+    foreach ($peers as $peer) {
+        echo '<p class="meta">Peer: ' . h($peer) . '</p>';
+    }
+    echo '<form class="stack" method="post" action="index.php?p=peers">';
+    echo '<input type="hidden" name="csrf" value="' . h(csrf_token()) . '">';
+    echo '<input type="hidden" name="action" value="peer-add">';
+    echo '<label>Peer address<input class="field" name="peer" placeholder="https://other-node.example"></label>';
+    echo '<button type="submit">Add peer</button></form>';
+    echo '<form class="stack" method="post" action="index.php?p=peers">';
+    echo '<input type="hidden" name="csrf" value="' . h(csrf_token()) . '">';
+    echo '<input type="hidden" name="action" value="peer-sync">';
+    echo '<button class="primary" type="submit">Sync peers</button></form>';
 } elseif ($page === 'thanks') {
     $kind = ($_GET['kind'] ?? 'available') === 'needed' ? 'needed' : 'available';
     echo '<h2>Saved on this host</h2>';

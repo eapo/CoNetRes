@@ -58,6 +58,12 @@ function conetres_db(): PDO
         )'
     );
 
+    $columns = $pdo->query('PRAGMA table_info(resources)')->fetchAll();
+    $names = array_column($columns, 'name');
+    if (!in_array('origin_node', $names, true)) {
+        $pdo->exec("ALTER TABLE resources ADD COLUMN origin_node TEXT NOT NULL DEFAULT ''");
+    }
+
     $seeded = $pdo->query("SELECT value FROM meta WHERE key = 'seeded'")->fetchColumn();
     if ($seeded !== '1') {
         $seed = json_decode((string) file_get_contents(dirname(__DIR__) . '/content/seed.json'), true);
@@ -83,7 +89,19 @@ function conetres_db(): PDO
         $pdo->prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('seeded', '1')")->execute();
     }
 
+    $nodeId = $pdo->query("SELECT value FROM meta WHERE key = 'node_id'")->fetchColumn();
+    if (!$nodeId) {
+        $nodeId = 'php-' . bin2hex(random_bytes(8));
+        $pdo->prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('node_id', :value)")->execute([':value' => $nodeId]);
+    }
+    $pdo->prepare("UPDATE resources SET origin_node = :node WHERE origin_node = ''")->execute([':node' => $nodeId]);
+
     return $pdo;
+}
+
+function node_id(PDO $db): string
+{
+    return (string) $db->query("SELECT value FROM meta WHERE key = 'node_id'")->fetchColumn();
 }
 
 function ensure_profile(PDO $db, string $ownerId): array
@@ -145,14 +163,15 @@ function get_resource(PDO $db, string $id): ?array
 function save_resource(PDO $db, array $row): void
 {
     $db->prepare(
-        'INSERT INTO resources (id, kind, title, category, location, detail, owner_id, created_at, updated_at)
-         VALUES (:id, :kind, :title, :category, :location, :detail, :owner_id, :created_at, :updated_at)
+        'INSERT INTO resources (id, kind, title, category, location, detail, owner_id, origin_node, created_at, updated_at)
+         VALUES (:id, :kind, :title, :category, :location, :detail, :owner_id, :origin_node, :created_at, :updated_at)
          ON CONFLICT(id) DO UPDATE SET
             kind = excluded.kind,
             title = excluded.title,
             category = excluded.category,
             location = excluded.location,
             detail = excluded.detail,
+            origin_node = excluded.origin_node,
             updated_at = excluded.updated_at
          WHERE resources.owner_id = excluded.owner_id
            AND resources.updated_at <= excluded.updated_at'
