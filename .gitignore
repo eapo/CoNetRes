@@ -1,0 +1,4 @@
+hosting/data/*.sqlite
+hosting/data/*.sqlite-journal
+hosting/data/*.sqlite-wal
+hosting/data/*.sqlite-shm
