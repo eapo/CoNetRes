@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CoNetRes mockup</title>
+  <link rel="icon" href="favicon.ico">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page">
+    <p class="banner">Mockup only. Sample crisis data. No PHP backend.</p>
+
+    <div class="phone" id="app">
+      <header class="topbar">
+        <button class="icon-btn" id="home-btn" type="button" aria-label="Home">
+          <span class="logo" aria-hidden="true"></span>
+        </button>
+        <nav class="tabs" aria-label="Main">
+          <button type="button" data-go="home">CNRM</button>
+          <span>|</span>
+          <button type="button" data-go="form">FORM</button>
+          <span>|</span>
+          <button type="button" data-go="list">MAP</button>
+        </nav>
+        <button class="icon-btn menu-btn" id="menu-btn" type="button" aria-label="Open menu">☰</button>
+      </header>
+
+      <div class="status-row">
+        <button class="chip" id="offline-toggle" type="button">Online</button>
+        <span class="chip muted" id="pending-count">0 pending</span>
+      </div>
+
+      <main id="screen"></main>
+    </div>
+  </div>
+
+  <aside class="drawer" id="drawer" hidden>
+    <div class="drawer-card">
+      <h2>Menu</h2>
+      <button type="button" data-go="home">Home</button>
+      <button type="button" data-go="form">Add offer or need</button>
+      <button type="button" data-go="list">Resource list</button>
+      <button type="button" data-go="profile">Anonymous profile</button>
+      <button type="button" data-go="contacts">Contact requests</button>
+      <button type="button" id="close-menu">Close</button>
+    </div>
+  </aside>
+
+  <script src="app.js"></script>
+</body>
+</html>
