@@ -4,16 +4,29 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const { AsyncLocalStorage } = require("async_hooks");
 const { URL } = require("url");
 
 const ROOT = __dirname;
-const HOSTING = path.join(ROOT, "..", "hosting");
-const DATA_DIR = path.join(ROOT, "data");
+const HOSTING = findHostingRoot();
+const DATA_DIR = process.env.VERCEL ? path.join("/tmp", "conetres-node") : path.join(ROOT, "data");
 const STORE_PATH = path.join(DATA_DIR, "store.json");
 const PORT = Number(process.env.PORT || 8081);
 const PROTOCOL = "conetres-node-v1";
+const SESSION_SECRET = process.env.CONETRES_SESSION_SECRET || "conetres-local-session";
+const requestContext = new AsyncLocalStorage();
 
-const sessions = new Map();
+function findHostingRoot() {
+  const candidates = [
+    path.join(ROOT, "..", "hosting"),
+    path.join(process.cwd(), "hosting"),
+    path.join(ROOT, "hosting")
+  ];
+  for (const candidate of candidates) {
+    if (fs.existsSync(path.join(candidate, "assets", "styles.css"))) return candidate;
+  }
+  return candidates[0];
+}
 
 function nowIso() {
   return new Date().toISOString();
@@ -91,8 +104,47 @@ function readBody(req) {
   });
 }
 
+function signSession(session) {
+  const body = Buffer.from(JSON.stringify(session)).toString("base64url");
+  const mac = crypto.createHmac("sha256", SESSION_SECRET).update(body).digest("base64url");
+  return body + "." + mac;
+}
+
+function readSession(value) {
+  if (!value || value.indexOf(".") === -1) return null;
+  const parts = value.split(".");
+  const body = parts[0];
+  const mac = parts[1];
+  const expected = crypto.createHmac("sha256", SESSION_SECRET).update(body).digest("base64url");
+  const macBuf = Buffer.from(mac);
+  const expectedBuf = Buffer.from(expected);
+  if (macBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(macBuf, expectedBuf)) return null;
+  try {
+    const session = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
+    if (!session || typeof session.csrf !== "string") return null;
+    return session;
+  } catch (err) {
+    return null;
+  }
+}
+
+function cookieList(headers) {
+  const list = [];
+  const existing = headers && headers["Set-Cookie"];
+  if (Array.isArray(existing)) list.push.apply(list, existing);
+  else if (existing) list.push(existing);
+  const ctx = requestContext.getStore();
+  if (ctx && ctx.session) {
+    list.push("cnr_sess=" + signSession(ctx.session) + "; Path=/; HttpOnly; SameSite=Lax");
+  }
+  return list;
+}
+
 function send(res, status, body, headers) {
-  res.writeHead(status, Object.assign({ "Cache-Control": "no-store" }, headers || {}));
+  const next = Object.assign({ "Cache-Control": "no-store" }, headers || {});
+  const cookies = cookieList(next);
+  if (cookies.length) next["Set-Cookie"] = cookies;
+  res.writeHead(status, next);
   res.end(body);
 }
 
@@ -167,18 +219,15 @@ function ensureProfile(store, ownerId) {
 
 function getSession(req, resCookies) {
   const cookies = parseCookies(req.headers.cookie);
-  let sid = cookies.cnr_sid;
   let owner = cookies.cnr_id;
   if (!/^[a-f0-9]{32}$/.test(owner || "")) {
     owner = newId();
     resCookies.push("cnr_id=" + owner + "; Path=/; SameSite=Lax; Max-Age=34560000");
   }
-  if (!sid || !sessions.has(sid)) {
-    sid = newId();
-    sessions.set(sid, { csrf: newId(), draft: null });
-    resCookies.push("cnr_sid=" + sid + "; Path=/; HttpOnly; SameSite=Lax");
-  }
-  return { sid: sid, owner: owner, session: sessions.get(sid), cookies: cookies };
+  const session = readSession(cookies.cnr_sess) || { csrf: newId(), draft: null };
+  const ctx = requestContext.getStore();
+  if (ctx) ctx.session = session;
+  return { owner: owner, session: session, cookies: cookies };
 }
 
 function mime(file) {
@@ -408,7 +457,8 @@ function peerBase(url) {
   }
 }
 
-const server = http.createServer(async function (req, res) {
+async function handler(req, res) {
+  return requestContext.run({ session: null }, async function () {
   try {
     const url = new URL(req.url, "http://127.0.0.1");
     const store = ensureStore();
@@ -558,9 +608,15 @@ const server = http.createServer(async function (req, res) {
   } catch (err) {
     send(res, 500, "Server error", { "Content-Type": "text/plain" });
   }
-});
+  });
+}
 
-server.listen(PORT, "127.0.0.1", function () {
-  ensureStore();
-  console.log("CoNetRes Node host on http://127.0.0.1:" + PORT);
-});
+module.exports = handler;
+
+if (require.main === module) {
+  const host = process.env.HOST || "127.0.0.1";
+  http.createServer(handler).listen(PORT, host, function () {
+    ensureStore();
+    console.log("CoNetRes Node host on http://" + host + ":" + PORT);
+  });
+}

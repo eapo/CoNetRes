@@ -4,3 +4,5 @@ hosting/data/*.sqlite-wal
 hosting/data/*.sqlite-shm
 hosting/data/peers.json
 node/data/
+.vercel
+
